@@ -15,6 +15,7 @@
   "videoCodec": "default",
   "videoCodecPriority": [],
   "audioCodec": "aac",
+  "audioCodecPriority": [],
   "defaultSubfolder": "",
   "defaultSkipVideoFolder": false,
   "protectManualDownloads": false,

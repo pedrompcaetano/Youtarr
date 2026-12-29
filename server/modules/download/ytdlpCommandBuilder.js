@@ -107,36 +107,42 @@ class YtdlpCommandBuilder {
   }
 
   /**
-   * Build ordered video codec selectors for a priority list.
-   * @param {string} resolution - Maximum video height
-   * @param {string[]} codecs - Ordered codec names ('h265_10bit', 'h265', 'av1', 'vp9', 'h264')
-   * @returns {string[]} - Video format selectors in priority order
+   * Map a user-ordered video codec priority list to yt-dlp format-sort fields.
+   * Resolution stays the first sort field so codec preference never changes
+   * the selected resolution.
+   * @param {string[]} codecs - Ordered codec names
+   * @returns {string[]} - yt-dlp format-sort vcodec fields
    */
-  static buildVideoPrioritySelectors(resolution, codecs) {
-    const res = resolution || '1080';
-    const selectors = [];
+  static buildVideoCodecSortFields(codecs) {
+    const map = {
+      h265_10bit: ['vcodec:hev1.2', 'vcodec:hvc1.2'],
+      h265: ['vcodec:hev', 'vcodec:hvc1'],
+      av1: ['vcodec:av01'],
+      vp9: ['vcodec:vp9', 'vcodec:vp09'],
+      h264: ['vcodec:avc'],
+    };
+    const fields = [];
     for (const codec of Array.isArray(codecs) ? codecs : []) {
-      switch (codec) {
-      case 'h265_10bit':
-        selectors.push(`bestvideo[height<=${res}][ext=mp4][vcodec~='^hev[^.]*\\.2\\.']`);
-        break;
-      case 'h265':
-        selectors.push(`bestvideo[height<=${res}][ext=mp4][vcodec^=hev]`);
-        break;
-      case 'av1':
-        selectors.push(`bestvideo[height<=${res}][ext=mp4][vcodec^=av01]`);
-        break;
-      case 'vp9':
-        selectors.push(`bestvideo[height<=${res}][vcodec~='^vp0?9']`);
-        break;
-      case 'h264':
-        selectors.push(`bestvideo[height<=${res}][ext=mp4][vcodec^=avc]`);
-        break;
-      default:
-        break;
-      }
+      if (map[codec]) fields.push(...map[codec]);
     }
-    return selectors;
+    return fields;
+  }
+
+  /**
+   * Map a user-ordered audio codec priority list to yt-dlp format-sort fields.
+   * @param {string[]} codecs - Ordered audio codec names ('opus', 'aac')
+   * @returns {string[]} - yt-dlp format-sort acodec fields
+   */
+  static buildAudioCodecSortFields(codecs) {
+    const map = {
+      opus: ['acodec:opus'],
+      aac: ['acodec:mp4a'],
+    };
+    const fields = [];
+    for (const codec of Array.isArray(codecs) ? codecs : []) {
+      if (map[codec]) fields.push(...map[codec]);
+    }
+    return fields;
   }
 
   /**
@@ -146,9 +152,13 @@ class YtdlpCommandBuilder {
    * @param {string|null} audioFormat - Audio format ('mp3_only' / 'native_audio' for audio-only, null for video)
    * @param {string} audioCodec - Audio codec preference ('aac', 'opus')
    * @param {string[]} videoCodecPriority - Ordered codec list overriding videoCodec when non-empty
+   * @param {string[]} audioCodecPriority - Ordered audio codec list overriding audioCodec when non-empty
    * @returns {string} - Format string for yt-dlp -f argument
    */
-  static buildFormatString(resolution, videoCodec = 'default', audioFormat = null, audioCodec = 'aac', videoCodecPriority = []) {
+  static buildFormatString(resolution, videoCodec = 'default', audioFormat = null, audioCodec = 'aac', videoCodecPriority = [], audioCodecPriority = []) {
+    const hasVideoPriority = this.buildVideoCodecSortFields(videoCodecPriority).length > 0;
+    const hasAudioPriority = this.buildAudioCodecSortFields(audioCodecPriority).length > 0;
+
     // For MP3-only mode, we just need best audio
     if (audioFormat === 'mp3_only') {
       return 'bestaudio[ext=m4a]/bestaudio/best';
@@ -156,11 +166,12 @@ class YtdlpCommandBuilder {
 
     // Audio-only without conversion: keep the selected source codec (Opus/AAC).
     if (audioFormat === 'native_audio') {
+      if (hasAudioPriority) return 'bestaudio';
       return `${this.buildAudioSelectors(audioCodec).join('/')}/bestaudio`;
     }
 
     const res = resolution || '1080';
-    const audioSelectors = this.buildAudioSelectors(audioCodec);
+    const audioSelectors = hasAudioPriority ? ['bestaudio'] : this.buildAudioSelectors(audioCodec);
     const fallbackMp4 = 'best[ext=mp4]';
     const ultimateFallback = 'best';
 
@@ -175,9 +186,10 @@ class YtdlpCommandBuilder {
       return branches.join('/');
     };
 
-    const prioritySelectors = this.buildVideoPrioritySelectors(res, videoCodecPriority);
-    if (prioritySelectors.length > 0) {
-      return buildFormat(prioritySelectors);
+    // Priority lists rank codecs through -S (resolution first), so the video
+    // selector stays resolution-only and never filters a codec out.
+    if (hasVideoPriority) {
+      return buildFormat([`bestvideo[height<=${res}]`]);
     }
 
     switch (videoCodec) {
@@ -228,10 +240,17 @@ class YtdlpCommandBuilder {
    * the requested resolution still wins and AVC is only preferred between
    * formats of equal resolution. Sorting on codec alone would pick 1080p AVC
    * over 2160p AV1.
+   * Priority lists are appended after `res`, so resolution always wins.
+   * @param {string[]} videoCodecPriority - Ordered video codec names
+   * @param {string[]} audioCodecPriority - Ordered audio codec names
    * @returns {string[]} - Array of yt-dlp args
    */
-  static buildFormatSortArgs() {
-    return ['-S', 'res,vcodec:avc'];
+  static buildFormatSortArgs(videoCodecPriority = [], audioCodecPriority = []) {
+    const fields = ['res'];
+    const videoFields = this.buildVideoCodecSortFields(videoCodecPriority);
+    fields.push(...(videoFields.length > 0 ? videoFields : ['vcodec:avc']));
+    fields.push(...this.buildAudioCodecSortFields(audioCodecPriority));
+    return ['-S', fields.join(',')];
   }
 
   // Build Sponsorblock args based on configuration
@@ -722,6 +741,9 @@ class YtdlpCommandBuilder {
     const videoCodec = config.videoCodec || 'default';
     const audioCodec = config.audioCodec || 'aac';
     const videoCodecPriority = Array.isArray(config.videoCodecPriority) ? config.videoCodecPriority : [];
+    const audioCodecPriority = Array.isArray(config.audioCodecPriority) ? config.audioCodecPriority : [];
+    const hasVideoPriority = this.buildVideoCodecSortFields(videoCodecPriority).length > 0;
+    const hasAudioPriority = this.buildAudioCodecSortFields(audioCodecPriority).length > 0;
 
     const outputPath = this.buildOutputPath(subFolder, skipVideoFolder);
     const thumbnailPath = this.buildThumbnailPath(subFolder, skipVideoFolder);
@@ -744,13 +766,16 @@ class YtdlpCommandBuilder {
       '--output-na-placeholder', 'Unknown Channel',
       // Clean @ prefix from uploader_id when it's used as fallback
       '--replace-in-metadata', 'uploader_id', '^@', '',
-      '-f', this.buildFormatString(res, videoCodec, audioFormat, audioCodec, videoCodecPriority),
-      ...(audioFormat === 'mp3_only' || audioFormat === 'native_audio' ? [] : this.buildFormatSortArgs()),
-      // Force MP4 remux when video sources might be webm (1440p+, VP9 priority
-      // or Opus audio); audio-only native extraction never merges streams.
-      ...(audioFormat !== 'native_audio' && (this.resolutionRequiresNonMp4Source(res) ||
-        videoCodecPriority.includes('vp9') ||
-        (audioCodec === 'opus' && audioFormat !== 'mp3_only')) ? ['--merge-output-format', 'mp4'] : []),
+      '-f', this.buildFormatString(res, videoCodec, audioFormat, audioCodec, videoCodecPriority, audioCodecPriority),
+      ...((audioFormat === 'mp3_only' || (audioFormat === 'native_audio' && !hasAudioPriority))
+        ? []
+        : this.buildFormatSortArgs(videoCodecPriority, audioCodecPriority)),
+      // Force MP4 remux when video sources might be webm (1440p+, priority
+      // lists or Opus audio); audio-only native extraction never merges streams.
+      ...(audioFormat !== 'native_audio' && (
+        this.resolutionRequiresNonMp4Source(res) ||
+        (audioFormat !== 'mp3_only' && (hasVideoPriority || hasAudioPriority || audioCodec === 'opus'))
+      ) ? ['--merge-output-format', 'mp4'] : []),
       '--write-thumbnail',
       '--convert-thumbnails', 'jpg',
     ];
