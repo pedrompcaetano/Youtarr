@@ -185,7 +185,7 @@ class PlexAdapter extends BaseAdapter {
     const sections = await this._getSectionIds();
     // Music sections must be queried with type=10 (tracks): the default /all
     // for an 'artist' section returns artists, which carry no file paths.
-    const hasAudio = targets.some((p) => /\.mp3$/i.test(p));
+    const hasAudio = targets.some((p) => /\.(mp3|m4a|opus)$/i.test(p));
     const sources = [
       ...sections.video.map((id) => ({ id, params: {} })),
       ...(hasAudio ? sections.music.map((id) => ({ id, params: { type: 10 } })) : []),

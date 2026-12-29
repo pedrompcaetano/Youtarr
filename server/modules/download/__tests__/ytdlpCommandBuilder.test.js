@@ -276,6 +276,18 @@ describe('YtdlpCommandBuilder', () => {
       expect(result).toBe('bestaudio[ext=m4a]/bestaudio/best');
     });
 
+    it('should build an ordered video codec priority selector list', () => {
+      const result = YtdlpCommandBuilder.buildFormatString('1080', 'default', null, 'aac', ['h265_10bit', 'h265', 'av1', 'h264']);
+      expect(result).toBe('bestvideo[height<=1080][ext=mp4][vcodec~=\'^hev[^.]*\\.2\\.\']+bestaudio[ext=m4a]/bestvideo[height<=1080][ext=mp4][vcodec^=hev]+bestaudio[ext=m4a]/bestvideo[height<=1080][ext=mp4][vcodec^=av01]+bestaudio[ext=m4a]/bestvideo[height<=1080][ext=mp4][vcodec^=avc]+bestaudio[ext=m4a]/best[ext=mp4]/best');
+    });
+
+    it('should build native audio-only format selection with the audio codec preference', () => {
+      expect(YtdlpCommandBuilder.buildFormatString('1080', 'default', 'native_audio', 'opus'))
+        .toBe('bestaudio[acodec^=opus]/bestaudio[ext=m4a]/bestaudio');
+      expect(YtdlpCommandBuilder.buildFormatString('1080', 'default', 'native_audio', 'aac'))
+        .toBe('bestaudio[ext=m4a]/bestaudio');
+    });
+
     it('should handle 720p resolution with h264', () => {
       const result = YtdlpCommandBuilder.buildFormatString('720', 'h264');
       expect(result).toBe('bestvideo[height<=720][ext=mp4][vcodec^=avc]+bestaudio[ext=m4a]/bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best');
@@ -332,6 +344,16 @@ describe('YtdlpCommandBuilder', () => {
     it('puts res ahead of vcodec, so a higher resolution beats an AVC stream below it', () => {
       const [, sort] = YtdlpCommandBuilder.buildFormatSortArgs();
       expect(sort.indexOf('res')).toBeLessThan(sort.indexOf('vcodec'));
+    });
+  });
+
+  describe('buildAudioArgs', () => {
+    it('extracts native audio without conversion', () => {
+      expect(YtdlpCommandBuilder.buildAudioArgs('native_audio')).toEqual(['-x']);
+    });
+
+    it('keeps MP3 extraction unchanged', () => {
+      expect(YtdlpCommandBuilder.buildAudioArgs('mp3_only')).toEqual(['-x', '--audio-format', 'mp3', '--audio-quality', '192K']);
     });
   });
 
@@ -1024,6 +1046,25 @@ describe('YtdlpCommandBuilder', () => {
     it('should not force MP4 merge for AAC audio at 1080p', () => {
       mockConfig.audioCodec = 'aac';
       const result = YtdlpCommandBuilder.getBaseCommandArgs();
+      expect(result).not.toContain('--merge-output-format');
+    });
+
+    it('should use the video codec priority list and force MP4 when it includes vp9', () => {
+      mockConfig.videoCodecPriority = ['h265_10bit', 'vp9', 'h264'];
+      const result = YtdlpCommandBuilder.getBaseCommandArgs();
+      const formatIndex = result.indexOf('-f');
+      expect(result[formatIndex + 1]).toContain('vcodec~=\'^hev[^.]*\\.2\\.\'');
+      expect(result[formatIndex + 1]).toContain('vcodec~=\'^vp0?9\'');
+      expect(result).toContain('--merge-output-format');
+      expect(result[result.indexOf('--merge-output-format') + 1]).toBe('mp4');
+    });
+
+    it('should use native audio-only extraction without sort or merge args', () => {
+      const result = YtdlpCommandBuilder.getBaseCommandArgs('1080', false, null, null, 'native_audio');
+      const formatIndex = result.indexOf('-f');
+      expect(result[formatIndex + 1]).toBe('bestaudio[ext=m4a]/bestaudio');
+      expect(result).toContain('-x');
+      expect(result).not.toContain('-S');
       expect(result).not.toContain('--merge-output-format');
     });
 

@@ -26,6 +26,7 @@ interface SubscriptionSettingsFieldsProps {
 }
 
 const MP3_HELPER_TEXT = 'MP3 files are saved at 192kbps in the same folder as videos.';
+const NATIVE_AUDIO_HELPER_TEXT = 'Original audio is saved without re-encoding (AAC as .m4a, Opus as .opus) in the same folder as videos.';
 
 /** Quality, download type, and subfolder pickers shared by the Add Channel and Add Playlist dialogs. */
 const SubscriptionSettingsFields: React.FC<SubscriptionSettingsFieldsProps> = ({
@@ -55,7 +56,9 @@ const SubscriptionSettingsFields: React.FC<SubscriptionSettingsFieldsProps> = ({
         value={values.audio_format}
         onChange={(value) => onChange({ audio_format: value })}
         helperText={values.audio_format
-          ? MP3_HELPER_TEXT + (values.audio_format === 'mp3_only' ? mp3OnlyHint : videoMp3Hint)
+          ? values.audio_format === 'native_audio'
+            ? NATIVE_AUDIO_HELPER_TEXT + mp3OnlyHint.replace(/MP3 Only/g, 'Audio Only')
+            : MP3_HELPER_TEXT + (values.audio_format === 'mp3_only' ? mp3OnlyHint : videoMp3Hint)
           : undefined}
         disabled={disabled}
       />

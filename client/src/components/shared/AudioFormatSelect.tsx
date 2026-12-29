@@ -13,7 +13,7 @@ export interface AudioFormatSelectProps {
   labelId?: string;
 }
 
-/** Download-type dropdown (video only / video + MP3 / MP3 only). */
+/** Download-type dropdown (video only / video + MP3 / MP3 only / audio only without conversion). */
 export function AudioFormatSelect({
   label = 'Download Type',
   emptyLabel = 'Video Only (default)',

@@ -5,7 +5,7 @@ const configModule = require('../configModule');
 const logger = require('../../logger');
 const { probeVideoDimensions } = require('../resolutionTier');
 const { presentColumns } = require('../videoRemovalState');
-const { ARR_STAGING_DIR_NAME } = require('../filesystem/constants');
+const { AUDIO_EXTENSIONS, ARR_STAGING_DIR_NAME } = require('../filesystem/constants');
 
 class VideoMetadataProcessor {
   static normalizeChannelName(value) {
@@ -100,8 +100,8 @@ class VideoMetadataProcessor {
       return null;
     }
 
-    // Search for both .mp4 and .mp3 files (video and audio-only downloads)
-    const suffixesToTry = [`[${videoId}].mp4`, `[${videoId}].mp3`];
+    // Search for video and all supported audio-only download extensions
+    const suffixesToTry = [`[${videoId}].mp4`, ...AUDIO_EXTENSIONS.map((ext) => `[${videoId}]${ext}`)];
 
     for (const targetSuffix of suffixesToTry) {
       const visited = new Set();
@@ -198,7 +198,7 @@ class VideoMetadataProcessor {
         // Fallback: if only _actual_filepath exists (old format or single-file download)
         if (!videoFilePath && !audioFilePath && data._actual_filepath) {
           const ext = path.extname(data._actual_filepath).toLowerCase();
-          if (ext === '.mp3') {
+          if (AUDIO_EXTENSIONS.includes(ext)) {
             audioFilePath = data._actual_filepath;
           } else {
             videoFilePath = data._actual_filepath;
@@ -211,7 +211,7 @@ class VideoMetadataProcessor {
           if (foundPath) {
             logger.info({ filepath: foundPath, videoId: id }, 'Located file path via filesystem search');
             const ext = path.extname(foundPath).toLowerCase();
-            if (ext === '.mp3') {
+            if (AUDIO_EXTENSIONS.includes(ext)) {
               audioFilePath = foundPath;
             } else {
               videoFilePath = foundPath;

@@ -65,8 +65,12 @@ function changedFields(draft: FormState, saved: FormState): Partial<FormState> {
 }
 
 const MP3_HELPER_TEXT ='MP3 files are saved at 192kbps in the same folder as videos.';
+const NATIVE_AUDIO_HELPER_TEXT =
+  'Original audio is saved without re-encoding (AAC as .m4a, Opus as .opus) in the same folder as videos.';
 const MP3_ONLY_SYNC_HINT =
   ' MP3 Only playlists sync to media servers as music playlists: the server needs a music-type library that includes your Youtarr output folder.';
+const NATIVE_AUDIO_SYNC_HINT =
+  ' Audio Only playlists sync to media servers as music playlists: the server needs a music-type library that includes your Youtarr output folder.';
 const VIDEO_MP3_SYNC_HINT =
   ' Video + MP3 playlists sync to media servers as video playlists: the server needs a video-type library that includes your Youtarr output folder.';
 
@@ -127,8 +131,8 @@ const PlaylistSettingsDialog: React.FC<PlaylistSettingsDialogProps> = ({
   // Media-server playlists are typed by the Download Type setting (MP3 Only =
   // music playlist, anything else = video playlist), so crossing that boundary
   // replaces the synced playlist on the next sync. Warn before saving.
-  const wasAudio = playlist.audio_format === 'mp3_only';
-  const willBeAudio = form.audio_format === 'mp3_only';
+  const wasAudio = playlist.audio_format === 'mp3_only' || playlist.audio_format === 'native_audio';
+  const willBeAudio = form.audio_format === 'mp3_only' || form.audio_format === 'native_audio';
   const syncTypeChanges = wasAudio !== willBeAudio;
 
   const isDirty = JSON.stringify(form) !== JSON.stringify(fromPlaylist(playlist));
@@ -230,7 +234,9 @@ const PlaylistSettingsDialog: React.FC<PlaylistSettingsDialogProps> = ({
                 form.audio_format
                   ? form.audio_format === 'mp3_only'
                     ? MP3_HELPER_TEXT + MP3_ONLY_SYNC_HINT
-                    : MP3_HELPER_TEXT + VIDEO_MP3_SYNC_HINT
+                    : form.audio_format === 'native_audio'
+                      ? NATIVE_AUDIO_HELPER_TEXT + NATIVE_AUDIO_SYNC_HINT
+                      : MP3_HELPER_TEXT + VIDEO_MP3_SYNC_HINT
                   : undefined
               }
             />

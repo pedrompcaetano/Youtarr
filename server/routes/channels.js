@@ -145,7 +145,7 @@ module.exports = function createChannelRoutes({ verifyToken, channelModule, arch
    *                                 audio_format:
    *                                   type: string
    *                                   nullable: true
-   *                                   enum: [video_mp3, mp3_only]
+   *                                   enum: [video_mp3, mp3_only, native_audio]
    *                                 sub_folder:
    *                                   type: string
    *                                   nullable: true
@@ -1249,7 +1249,7 @@ module.exports = function createChannelRoutes({ verifyToken, channelModule, arch
    *                   audioFormat:
    *                     type: string
    *                     nullable: true
-   *                     enum: [video_mp3, mp3_only]
+   *                     enum: [video_mp3, mp3_only, native_audio]
    *                   rating:
    *                     type: string
    *                     nullable: true

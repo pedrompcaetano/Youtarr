@@ -103,7 +103,7 @@ class PlaylistDownloadModule {
       baselineId: playlist.auto_download_baseline_id,
       limit: candidates.length,
     }) : { discoveries: [], retries: [] };
-    const targetsAudio = playlist.audio_format === 'mp3_only';
+    const targetsAudio = playlist.audio_format === 'mp3_only' || playlist.audio_format === 'native_audio';
     return {
       downloaded_count: downloadedCounts.get(playlist.playlist_id) || 0,
       not_downloaded_count: candidates.length,

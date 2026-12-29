@@ -29,9 +29,9 @@ const ROOT_SENTINEL = '##ROOT##';
 const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mkv', '.m4v', '.avi'];
 
 /**
- * Audio file extensions for MP3 downloads
+ * Audio file extensions for audio-only downloads
  */
-const AUDIO_EXTENSIONS = ['.mp3'];
+const AUDIO_EXTENSIONS = ['.mp3', '.m4a', '.opus'];
 
 /**
  * All media file extensions (video + audio)

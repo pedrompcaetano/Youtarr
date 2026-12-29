@@ -19,7 +19,7 @@ const { CHANNEL_THUMBNAIL_SCALE_FILTER } = require('./constants/channelThumbnail
 const { buildChannelUrl } = require('./constants/youtube');
 const logger = require('../logger');
 const logLevelSync = require('./logLevelSync');
-const { buildChannelPath, isFileForVideo, cleanupEmptyParents, moveWithRetries, ensureDirWithRetries, copySyncWithFallback } = require('./filesystem');
+const { AUDIO_EXTENSIONS, buildChannelPath, isFileForVideo, cleanupEmptyParents, moveWithRetries, ensureDirWithRetries, copySyncWithFallback } = require('./filesystem');
 
 // Match the server's log level, including a level chosen in Settings. Quietly:
 // this process starts at LOG_LEVEL for every video, and its output is relayed
@@ -648,8 +648,8 @@ async function channelFolderBlock(channelFolder) {
       nfoGenerator.writeVideoNfoFile(videoPath, jsonData);
     }
 
-    // Check if this is an audio file (MP3) - skip video-specific metadata embedding
-    const isAudioFile = parsedPath.ext.toLowerCase() === '.mp3';
+    // Check if this is an audio file - skip video-specific metadata embedding
+    const isAudioFile = AUDIO_EXTENSIONS.includes(parsedPath.ext.toLowerCase());
 
     // Detect companion video file for dual-format downloads (video_mp3 mode)
     // When yt-dlp runs with --extract-audio --keep-video, it produces both MP4 and MP3

@@ -9,15 +9,20 @@ interface DownloadFormatConfigIndicatorProps {
 const DownloadFormatConfigIndicator: React.FC<DownloadFormatConfigIndicatorProps> = ({
   audioFormat,
 }) => {
-  // Show audio icon only when MP3 downloads are enabled:
+  // Show audio icon only when extra/audio-only downloads are enabled:
   // - null or undefined: video only (default, no extra indicator)
   // - 'video_mp3': both video and mp3 → show audio icon
   // - 'mp3_only': mp3 only → show audio icon
-  const showAudio = audioFormat === 'video_mp3' || audioFormat === 'mp3_only';
+  // - 'native_audio': audio only without conversion → show audio icon
+  const showAudio = audioFormat === 'video_mp3' || audioFormat === 'mp3_only' || audioFormat === 'native_audio';
 
   if (!showAudio) return null;
 
-  const label = audioFormat === 'mp3_only' ? 'MP3 only downloads' : 'Video + MP3 downloads';
+  const label = audioFormat === 'mp3_only'
+    ? 'MP3 only downloads'
+    : audioFormat === 'native_audio'
+      ? 'Audio only downloads (no conversion)'
+      : 'Video + MP3 downloads';
 
   return (
     <div

@@ -70,6 +70,7 @@ const STREAM_MIME_TYPES = {
   '.mp3': 'audio/mpeg',
   '.m4a': 'audio/mp4',
   '.ogg': 'audio/ogg',
+  '.opus': 'audio/ogg',
 };
 
 const DEFAULT_STREAM_MIME_TYPE = 'application/octet-stream';

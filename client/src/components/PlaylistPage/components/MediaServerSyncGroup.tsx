@@ -47,7 +47,7 @@ const MediaServerSyncGroup: React.FC<MediaServerSyncGroupProps> = ({
   syncStatus,
 }) => {
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-  const isAudioPlaylist = playlist.audio_format === 'mp3_only';
+  const isAudioPlaylist = playlist.audio_format === 'mp3_only' || playlist.audio_format === 'native_audio';
   // The mismatch notice is noise unless the playlist actually syncs somewhere.
   const syncsSomewhere =
     (serverStatus.plex && playlist.sync_to_plex) ||

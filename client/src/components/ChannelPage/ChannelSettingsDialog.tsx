@@ -613,7 +613,11 @@ function ChannelSettingsDialog({
                 ...settings,
                 audio_format: value
               })}
-              helperText={settings.audio_format ? 'MP3 files are saved at 192kbps in the same folder as videos.' : undefined}
+              helperText={settings.audio_format
+                ? settings.audio_format === 'native_audio'
+                  ? 'Original audio is saved without re-encoding (AAC as .m4a, Opus as .opus) in the same folder as videos.'
+                  : 'MP3 files are saved at 192kbps in the same folder as videos.'
+                : undefined}
             />
 
             <div className="mt-2">

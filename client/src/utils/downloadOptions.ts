@@ -23,4 +23,5 @@ export const RESOLUTION_OPTIONS: SelectOption[] = [
 export const AUDIO_FORMAT_OPTIONS: SelectOption[] = [
   { value: 'video_mp3', label: 'Video + MP3' },
   { value: 'mp3_only', label: 'MP3 Only' },
+  { value: 'native_audio', label: 'Audio Only (no conversion)' },
 ];

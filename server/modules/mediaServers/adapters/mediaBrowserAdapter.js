@@ -110,7 +110,7 @@ class MediaBrowserAdapter extends BaseAdapter {
     // via extractBasename which splits on both / and \).
     const target = extractBasename(filepath);
     // Audio-only downloads are Audio items on the server, not Video.
-    const isAudio = /\.mp3$/i.test(target);
+    const isAudio = /\.(mp3|m4a|opus)$/i.test(target);
     try {
       const params = {
         userId: this.userId,

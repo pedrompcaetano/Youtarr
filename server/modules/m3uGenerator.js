@@ -36,14 +36,14 @@ const OWNERSHIP = { ABSENT: 'absent', OWN: 'own', FOREIGN: 'foreign' };
  * Video + MP3 splits the two formats with no fallback; the single-list types
  * prefer their own format and fall back so no downloaded item is dropped.
  * @param {{ filePath?: string|null, audioFilePath?: string|null }} video
- * @param {string|null} audioFormat - 'video_mp3', 'mp3_only', or null for video only
+ * @param {string|null} audioFormat - 'video_mp3', 'mp3_only', 'native_audio', or null for video only
  * @returns {{ main: string|null, mp3: string|null }}
  */
 function resolveEntryPaths(video, audioFormat) {
   if (audioFormat === DUAL_AUDIO_FORMAT) {
     return { main: video.filePath || null, mp3: video.audioFilePath || null };
   }
-  const main = audioFormat === 'mp3_only'
+  const main = audioFormat === 'mp3_only' || audioFormat === 'native_audio'
     ? (video.audioFilePath || video.filePath)
     : (video.filePath || video.audioFilePath);
   return { main: main || null, mp3: null };

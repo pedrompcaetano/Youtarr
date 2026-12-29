@@ -25,20 +25,24 @@ const SERVER_DISPLAY_NAME = {
 const DOWNLOAD_TYPE_LABEL = {
   video_mp3: 'Video + MP3',
   mp3_only: 'MP3 Only',
+  native_audio: 'Audio Only (original)',
 };
+const AUDIO_ONLY_FORMATS = new Set(['mp3_only', 'native_audio']);
 
 // Why a sync created or changed nothing on the server. The playlist page shows
 // this text as is, so it is whole sentences that name the likely cause.
 function describeDeferral({ playlist, mediaType, serverName, hasEntries, mismatched }) {
   const isAudio = mediaType === 'audio';
   const downloadType = DOWNLOAD_TYPE_LABEL[playlist.audio_format] || 'Video Only';
+  const audioNoun = playlist.audio_format === 'mp3_only' ? 'MP3' : 'audio';
+  const audioArticle = playlist.audio_format === 'mp3_only' ? 'an MP3' : 'an audio';
   const syncsAs = `This playlist syncs as a ${isAudio ? 'music' : 'video'} playlist because its Download Type is ${downloadType}.`;
 
   if (!hasEntries) {
     if (mismatched === 0) return 'No downloaded items to sync yet.';
-    return `None of the downloaded items has ${isAudio ? 'an MP3' : 'a video'} file. ${syncsAs}`;
+    return `None of the downloaded items has ${isAudio ? audioArticle : 'a video'} file. ${syncsAs}`;
   }
-  const notFound = `Downloaded ${isAudio ? 'MP3' : 'video'} files were not found on ${serverName}. If they were just downloaded, the server may still be scanning; otherwise check that the files still exist and that the server has a ${isAudio ? 'music' : 'video'}-type library that includes your Youtarr output folder.`;
+  const notFound = `Downloaded ${isAudio ? audioNoun : 'video'} files were not found on ${serverName}. If they were just downloaded, the server may still be scanning; otherwise check that the files still exist and that the server has a ${isAudio ? 'music' : 'video'}-type library that includes your Youtarr output folder.`;
   // Video + MP3 is the one type whose sync type surprises: its mp3s may sit
   // in a music library while the sync looks for the videos.
   return playlist.audio_format === 'video_mp3' ? `${notFound} ${syncsAs}` : notFound;
@@ -162,7 +166,7 @@ class MediaServerSync {
     // MediaType) and can't mix types. The Download Type setting decides which
     // type we sync, not what's on disk: per-video overrides can mix formats,
     // and one manual video download shouldn't flip an audio playlist to video.
-    const mediaType = playlist.audio_format === 'mp3_only' ? 'audio' : 'video';
+    const mediaType = AUDIO_ONLY_FORMATS.has(playlist.audio_format) ? 'audio' : 'video';
     const entries = [];
     let mismatched = 0;
     for (const pv of videos) {
@@ -180,7 +184,7 @@ class MediaServerSync {
     if (mismatched > 0) {
       logger.info(
         { playlist_id: playlist.playlist_id, serverType, mediaType, mismatched },
-        `Playlist "${playlist.title}" has ${mismatched} downloaded item(s) with no ${mediaType === 'audio' ? 'mp3' : 'video'} file; leaving them out (the playlist's Download Type setting makes this a ${mediaType} playlist, and media servers cannot mix types)`
+        `Playlist "${playlist.title}" has ${mismatched} downloaded item(s) with no ${mediaType === 'audio' ? (playlist.audio_format === 'mp3_only' ? 'mp3' : 'audio') : 'video'} file; leaving them out (the playlist's Download Type setting makes this a ${mediaType} playlist, and media servers cannot mix types)`
       );
     }
 

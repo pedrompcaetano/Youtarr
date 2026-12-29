@@ -6,7 +6,7 @@ describe('constants/downloadOptions', () => {
   });
 
   it('lists the audio formats a download may ask for', () => {
-    expect(AUDIO_FORMATS).toEqual(['video_mp3', 'mp3_only']);
+    expect(AUDIO_FORMATS).toEqual(['video_mp3', 'mp3_only', 'native_audio']);
   });
 
   it('cannot be changed by a module that imports the lists', () => {

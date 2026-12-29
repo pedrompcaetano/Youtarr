@@ -114,6 +114,7 @@ const DownloadSettingsDialog: React.FC<DownloadSettingsDialogProps> = ({
     if (!format) return 'Per channel settings (or video only)';
     if (format === 'video_mp3') return 'Video + MP3';
     if (format === 'mp3_only') return 'Audio Only (MP3)';
+    if (format === 'native_audio') return 'Audio Only (no conversion)';
     return 'Video Only';
   };
 
@@ -136,9 +137,11 @@ const DownloadSettingsDialog: React.FC<DownloadSettingsDialogProps> = ({
   const isMp3Format = audioFormat === 'video_mp3' || audioFormat === 'mp3_only';
   const downloadTypeHelperText = isMp3Format
     ? 'MP3 files are saved at 192kbps in the same folder as videos.'
-    : audioFormat === null && defaultAudioFormatSource === 'global'
-      ? 'Configured channels use their Download Type setting; all other videos download as Video Only.'
-      : undefined;
+    : audioFormat === 'native_audio'
+      ? 'Original audio is saved without re-encoding (AAC as .m4a, Opus as .opus) in the same folder as videos.'
+      : audioFormat === null && defaultAudioFormatSource === 'global'
+        ? 'Configured channels use their Download Type setting; all other videos download as Video Only.'
+        : undefined;
 
   // Auto-detect re-download need
   useEffect(() => {

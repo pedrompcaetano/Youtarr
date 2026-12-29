@@ -73,7 +73,7 @@ const PlaylistHeader: React.FC<PlaylistHeaderProps> = ({
   unsyncableCount,
   syncStatus,
 }) => {
-  const isAudioPlaylist = playlist.audio_format === 'mp3_only';
+  const isAudioPlaylist = playlist.audio_format === 'mp3_only' || playlist.audio_format === 'native_audio';
   const filtersOn = hasDownloadFilters(playlist);
   return (
     <Card elevation={8} className="mb-4" style={{ borderRadius: 'var(--radius-ui)', overflow: 'hidden' }}>
