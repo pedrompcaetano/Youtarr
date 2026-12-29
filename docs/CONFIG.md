@@ -159,14 +159,14 @@ Youtarr must be running at the scheduled time; missed occurrences are not replay
 - **Type**: `array` of codec names
 - **Default**: `[]` (disabled; uses `videoCodec`)
 - **Options**: `"h265_10bit"`, `"h265"`, `"av1"`, `"vp9"`, `"h264"`
-- **Description**: Experimental user-ordered priority list that overrides `videoCodec` when non-empty. Resolution stays the first sort key: if the requested resolution is 4K and the first codec is unavailable there, Youtarr tries the next codec at 4K before considering lower resolutions. `h265_10bit` matches HEVC Main 10 streams; YouTube rarely serves HEVC, so it usually falls through to the next entry.
+- **Description**: Optional user-ordered priority list that overrides `videoCodec` when non-empty (also editable under Settings > Core > Video codec priority). Resolution is always decided first: Youtarr takes the highest available resolution up to the requested limit, then the first codec in this list available at that resolution. If none of the listed codecs is available at that resolution, it accepts any codec at that resolution before moving to a lower resolution. `h265_10bit` matches HEVC Main 10 streams; YouTube rarely serves HEVC, so it usually falls through to the next entry.
 
 ### Audio Codec Priority
 - **Config Key**: `audioCodecPriority`
 - **Type**: `array` of codec names
 - **Default**: `[]` (disabled; uses `audioCodec`)
 - **Options**: `"opus"`, `"aac"`
-- **Description**: Experimental user-ordered audio codec priority list that overrides `audioCodec` when non-empty. Resolution is not applicable to audio; preferences are applied by yt-dlp format sorting with fallback to the next codec.
+- **Description**: Optional user-ordered audio codec priority list that overrides `audioCodec` when non-empty (also editable under Settings > Core > Audio codec priority). Selectors try each codec in order and then any remaining audio track; video resolution selection is unchanged. MP3 download types keep their existing source format selection.
 
 ### Native Audio-Only Downloads
 - The Download Type option **Audio Only (no conversion)** (`native_audio`) extracts the audio stream without converting its codec: Opus becomes `.opus` and AAC becomes `.m4a`. The `audioCodec` preference chooses the source codec when both are available. MP3 modes remain lossy MP3 192 kbps conversions.

@@ -158,6 +158,39 @@ describe('CoreSettingsSection', () => {
     expect(onConfigChange).toHaveBeenCalledWith({ audioCodec: 'opus' });
   });
 
+  test('video codec priority adds a codec in order', async () => {
+    const onConfigChange = jest.fn();
+    renderCore({ config: { videoCodecPriority: [] }, onConfigChange });
+    expect(screen.getByText('No priority list: using Preferred video codec.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add AV1' }));
+    expect(onConfigChange).toHaveBeenCalledWith({ videoCodecPriority: ['av1'] });
+  });
+
+  test('video codec priority reorders and removes codecs', async () => {
+    const onConfigChange = jest.fn();
+    renderCore({ config: { videoCodecPriority: ['av1', 'h264'] }, onConfigChange });
+    expect(screen.getByRole('button', { name: 'Move AV1 up' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Move H.264/AVC up' }));
+    expect(onConfigChange).toHaveBeenCalledWith({ videoCodecPriority: ['h264', 'av1'] });
+    await userEvent.click(screen.getByRole('button', { name: 'Remove AV1' }));
+    expect(onConfigChange).toHaveBeenCalledWith({ videoCodecPriority: ['h264'] });
+  });
+
+  test('audio codec priority is modifiable and ordered', async () => {
+    const onConfigChange = jest.fn();
+    renderCore({ config: { audioCodecPriority: [] }, onConfigChange });
+    expect(screen.getByText('No priority list: using Preferred audio codec.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add Opus' }));
+    expect(onConfigChange).toHaveBeenCalledWith({ audioCodecPriority: ['opus'] });
+  });
+
+  test('audio codec priority moves codecs up', async () => {
+    const onConfigChange = jest.fn();
+    renderCore({ config: { audioCodecPriority: ['aac', 'opus'] }, onConfigChange });
+    await userEvent.click(screen.getByRole('button', { name: 'Move Opus up' }));
+    expect(onConfigChange).toHaveBeenCalledWith({ audioCodecPriority: ['opus', 'aac'] });
+  });
+
   test('subtitle languages nest under the switch', () => {
     renderCore({ config: { subtitlesEnabled: true } });
     expect(screen.getByText('Videos without subtitles in these languages still download.')).toBeInTheDocument();

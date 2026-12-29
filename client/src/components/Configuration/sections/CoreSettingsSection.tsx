@@ -12,6 +12,7 @@ import { CoreFoldersSection } from './components/CoreFoldersSection';
 import { FlatStructureDialog } from './components/AffectedChannelsDialog';
 import { ScheduleSummary } from './components/ScheduleSummary';
 import { VideoFilenameTemplate } from './components/VideoFilenameTemplate';
+import { CodecPriorityList, CodecPriorityOption } from './components/CodecPriorityList';
 import { getChannelFilesOptions } from '../helpers';
 import { ConfigState, DeploymentEnvironment, PlatformManagedState } from '../types';
 
@@ -31,6 +32,17 @@ const PHONE_QUERY = '(max-width: 767px)';
 const RESOLUTIONS = [['2160', '4K (2160p)'], ['1440', '1440p'], ['1080', '1080p'], ['720', '720p'], ['480', '480p'], ['360', '360p']];
 const CODECS = [['default', 'Default (no preference)'], ['h264', 'H.264/AVC (best compatibility)'], ['h265', 'H.265/HEVC (balanced)'], ['av1', 'AV1 (best compression)']];
 const AUDIO_CODECS = [['aac', 'AAC/M4A (best compatibility)'], ['opus', 'Opus (best compression)']];
+const VIDEO_PRIORITY_CODECS: CodecPriorityOption[] = [
+  { value: 'h265_10bit', label: 'H.265/HEVC 10-bit' },
+  { value: 'h265', label: 'H.265/HEVC' },
+  { value: 'av1', label: 'AV1' },
+  { value: 'vp9', label: 'VP9' },
+  { value: 'h264', label: 'H.264/AVC' },
+];
+const AUDIO_PRIORITY_CODECS: CodecPriorityOption[] = [
+  { value: 'opus', label: 'Opus' },
+  { value: 'aac', label: 'AAC/M4A' },
+];
 const MEDIA_FILES: Array<{ key: 'writeVideoNfoFiles' | 'writeChannelPosters' | 'writeVideoFanart' | 'writeBackdropImages'; label: string; description: string }> = [
   { key: 'writeVideoNfoFiles', label: 'Video .nfo files', description: 'Metadata for Kodi, Jellyfin and Emby.' },
   { key: 'writeChannelPosters', label: 'Channel poster.jpg', description: 'Copies the channel thumbnail into each channel folder.' },
@@ -115,6 +127,13 @@ export const CoreSettingsSection: React.FC<CoreSettingsSectionProps> = ({
               overrides a 1440p or 4K resolution. AV1 gives the smallest files but needs a player that can decode AV1.
             </SettingNote>
           </SettingRow>
+          <SettingRow controlId="videoCodecPriority" label="Video codec priority"
+            description="Optional codec order for downloads. Leave empty to use Preferred video codec above. The selected resolution always wins; if a codec is unavailable at that resolution, the next codec in this list is tried before lower resolutions.">
+            <CodecPriorityList id="videoCodecPriority" value={config.videoCodecPriority}
+              options={VIDEO_PRIORITY_CODECS} emptyLabel="No priority list: using Preferred video codec."
+              describedBy={settingDescriptionId('videoCodecPriority')}
+              onChange={(value) => onConfigChange({ videoCodecPriority: value })} />
+          </SettingRow>
           <SettingRow controlId="audioCodec" label="Preferred audio codec" controlSize="select" stackControlOnPhone
             description="Audio track muxed into downloaded videos. MP3 download types are unchanged."
             tooltip="AAC plays on almost every device. Opus gives better quality at a lower bitrate and is remuxed into MP4."
@@ -128,6 +147,13 @@ export const CoreSettingsSection: React.FC<CoreSettingsSectionProps> = ({
             <SettingNote tone="info">
               Opus audio is muxed into the MP4 container and needs a player that can decode Opus.
             </SettingNote>
+          </SettingRow>
+          <SettingRow controlId="audioCodecPriority" label="Audio codec priority"
+            description="Optional audio codec order for videos and native audio downloads. Leave empty to use Preferred audio codec above. MP3 download types are unchanged.">
+            <CodecPriorityList id="audioCodecPriority" value={config.audioCodecPriority}
+              options={AUDIO_PRIORITY_CODECS} emptyLabel="No priority list: using Preferred audio codec."
+              describedBy={settingDescriptionId('audioCodecPriority')}
+              onChange={(value) => onConfigChange({ audioCodecPriority: value })} />
           </SettingRow>
           <SettingRow controlId="subtitlesEnabled" label="Subtitles"
             description="SRT files when available: manual subtitles first, auto-generated as a fallback."

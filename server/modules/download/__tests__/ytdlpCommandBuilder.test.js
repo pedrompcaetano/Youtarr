@@ -276,14 +276,34 @@ describe('YtdlpCommandBuilder', () => {
       expect(result).toBe('bestaudio[ext=m4a]/bestaudio/best');
     });
 
-    it('should use a resolution-only video selector for codec priority lists', () => {
-      const result = YtdlpCommandBuilder.buildFormatString('2160', 'default', null, 'aac', ['h265_10bit', 'h265', 'av1', 'h264']);
-      expect(result).toBe('bestvideo[height<=2160]+bestaudio[ext=m4a]/best[ext=mp4]/best');
+    it('should build resolution-first video selector chains for codec priority lists', () => {
+      const result = YtdlpCommandBuilder.buildFormatString('2160', 'default', null, 'aac', ['h265_10bit', 'av1']);
+      const branches = result.split('/');
+      expect(branches[0]).toBe('bestvideo[height<=2160][height>1440][vcodec~=\'^((hev|hvc)[^.]*\\.2\\.)\']+bestaudio[ext=m4a]');
+      expect(branches[1]).toBe('bestvideo[height<=2160][height>1440][vcodec^=av01]+bestaudio[ext=m4a]');
+      expect(branches[2]).toBe('bestvideo[height<=2160][height>1440]+bestaudio[ext=m4a]');
+      expect(branches[3]).toContain('height<=1440][height>1080');
+      expect(branches[branches.length - 2]).toBe('best[ext=mp4]');
+      expect(branches[branches.length - 1]).toBe('best');
     });
 
-    it('should use a generic bestaudio selector for audio codec priorities', () => {
-      const result = YtdlpCommandBuilder.buildFormatString('1080', 'default', null, 'aac', [], ['opus', 'aac']);
-      expect(result).toBe('bestvideo[height<=1080][ext=mp4]+bestaudio/best[ext=mp4]/best');
+    it('should ignore unknown video codecs and fall back to videoCodec when none are valid', () => {
+      expect(YtdlpCommandBuilder.buildFormatString('1080', 'default', null, 'aac', ['unknown']))
+        .toBe('bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best');
+    });
+
+    it('should build ordered audio selector chains for audio codec priorities', () => {
+      const result = YtdlpCommandBuilder.buildFormatString('2160', 'default', null, 'aac', [], ['opus', 'aac']);
+      expect(result).toBe('bestvideo[height<=2160]+bestaudio[acodec^=opus]/bestvideo[height<=2160]+bestaudio[ext=m4a]/bestvideo[height<=2160]+bestaudio/best[ext=mp4]/best');
+    });
+
+    it('should keep video resolution selection independent of audio codec priorities', () => {
+      const opusFirst = YtdlpCommandBuilder.buildFormatString('1080', 'default', null, 'aac', [], ['opus', 'aac']);
+      const aacFirst = YtdlpCommandBuilder.buildFormatString('1080', 'default', null, 'aac', [], ['aac', 'opus']);
+      expect(opusFirst.split('/')[0]).toContain('bestvideo[height<=1080][ext=mp4]');
+      expect(aacFirst.split('/')[0]).toContain('bestvideo[height<=1080][ext=mp4]');
+      expect(opusFirst).toContain('+bestaudio[acodec^=opus]');
+      expect(aacFirst.startsWith('bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]')).toBe(true);
     });
 
     it('should build native audio-only format selection with the audio codec preference', () => {
@@ -292,7 +312,9 @@ describe('YtdlpCommandBuilder', () => {
       expect(YtdlpCommandBuilder.buildFormatString('1080', 'default', 'native_audio', 'aac'))
         .toBe('bestaudio[ext=m4a]/bestaudio');
       expect(YtdlpCommandBuilder.buildFormatString('1080', 'default', 'native_audio', 'aac', [], ['opus', 'aac']))
-        .toBe('bestaudio');
+        .toBe('bestaudio[acodec^=opus]/bestaudio[ext=m4a]/bestaudio');
+      expect(YtdlpCommandBuilder.buildFormatString('1080', 'default', 'native_audio', 'aac', [], ['aac', 'opus']))
+        .toBe('bestaudio[ext=m4a]/bestaudio[acodec^=opus]/bestaudio');
     });
 
     it('should handle 720p resolution with h264', () => {
@@ -353,11 +375,44 @@ describe('YtdlpCommandBuilder', () => {
       expect(sort.indexOf('res')).toBeLessThan(sort.indexOf('vcodec'));
     });
 
-    it('appends ordered video and audio codec priorities after res', () => {
-      expect(YtdlpCommandBuilder.buildFormatSortArgs(
-        ['h265_10bit', 'h265', 'av1', 'vp9', 'h264'],
-        ['opus', 'aac']
-      )).toEqual(['-S', 'res,vcodec:hev1.2,vcodec:hvc1.2,vcodec:hev,vcodec:hvc1,vcodec:av01,vcodec:vp9,vcodec:vp09,vcodec:avc,acodec:opus,acodec:mp4a']);
+  });
+
+  describe('codec priority helpers', () => {
+    it('deduplicates and drops unknown codec names', () => {
+      expect(YtdlpCommandBuilder.normalizeCodecPriority(
+        ['av1', 'av1', 'bogus', 'h264'],
+        YtdlpCommandBuilder.VIDEO_CODEC_FILTERS
+      )).toEqual(['av1', 'h264']);
+    });
+
+    it('builds descending resolution tiers from the requested cap', () => {
+      expect(YtdlpCommandBuilder.buildResolutionTierFilters('1080')).toEqual([
+        'height<=1080][height>720',
+        'height<=720][height>480',
+        'height<=480][height>360',
+        'height<=360][height>240',
+        'height<=240][height>144',
+        'height<=144',
+      ]);
+    });
+
+    it('keeps lower-resolution formats after all preferred codecs in a higher tier', () => {
+      const selectors = YtdlpCommandBuilder.buildVideoPrioritySelectors('2160', ['h265_10bit', 'av1']);
+      expect(selectors.slice(0, 3)).toEqual([
+        'bestvideo[height<=2160][height>1440][vcodec~=\'^((hev|hvc)[^.]*\\.2\\.)\']',
+        'bestvideo[height<=2160][height>1440][vcodec^=av01]',
+        'bestvideo[height<=2160][height>1440]',
+      ]);
+      expect(selectors[3]).toContain('height<=1440][height>1080][vcodec~=');
+    });
+
+    it('adds a bestaudio fallback after audio codec priority selectors', () => {
+      expect(YtdlpCommandBuilder.buildAudioPrioritySelectors(['aac', 'opus'])).toEqual([
+        'bestaudio[ext=m4a]',
+        'bestaudio[acodec^=opus]',
+        'bestaudio',
+      ]);
+      expect(YtdlpCommandBuilder.buildAudioPrioritySelectors(['unknown'])).toEqual([]);
     });
   });
 
@@ -1063,24 +1118,32 @@ describe('YtdlpCommandBuilder', () => {
       expect(result).not.toContain('--merge-output-format');
     });
 
-    it('should use the video codec priority list as a resolution-first format sort', () => {
+    it('should use the video codec priority list as a resolution-first selector chain', () => {
       mockConfig.videoCodecPriority = ['h265_10bit', 'vp9', 'h264'];
       const result = YtdlpCommandBuilder.getBaseCommandArgs();
       const formatIndex = result.indexOf('-f');
-      expect(result[formatIndex + 1]).toBe('bestvideo[height<=1080]+bestaudio[ext=m4a]/best[ext=mp4]/best');
+      const branches = result[formatIndex + 1].split('/');
+      expect(branches[0]).toContain('height<=1080][height>720][vcodec~=\'^((hev|hvc)[^.]*\\.2\\.)\']');
+      expect(branches[1]).toContain('height<=1080][height>720][vcodec~=\'^vp0?9\']');
+      expect(branches[2]).toContain('height<=1080][height>720][vcodec^=avc]');
+      expect(branches[3]).toBe('bestvideo[height<=1080][height>720]+bestaudio[ext=m4a]');
+      expect(branches[4]).toContain('height<=720][height>480][vcodec~=');
       const sortIndex = result.indexOf('-S');
-      expect(result[sortIndex + 1]).toBe('res,vcodec:hev1.2,vcodec:hvc1.2,vcodec:vp9,vcodec:vp09,vcodec:avc');
+      expect(result.slice(sortIndex, sortIndex + 2)).toEqual(['-S', 'res,vcodec:avc']);
       expect(result).toContain('--merge-output-format');
       expect(result[result.indexOf('--merge-output-format') + 1]).toBe('mp4');
     });
 
-    it('should apply audio codec priorities via sort and force MP4 merge', () => {
+    it('should apply audio codec priorities via selectors and force MP4 merge', () => {
       mockConfig.audioCodecPriority = ['opus', 'aac'];
       const result = YtdlpCommandBuilder.getBaseCommandArgs();
       const formatIndex = result.indexOf('-f');
-      expect(result[formatIndex + 1]).toBe('bestvideo[height<=1080][ext=mp4]+bestaudio/best[ext=mp4]/best');
+      const branches = result[formatIndex + 1].split('/');
+      expect(branches[0]).toBe('bestvideo[height<=1080][ext=mp4]+bestaudio[acodec^=opus]');
+      expect(branches[1]).toBe('bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]');
+      expect(branches[2]).toBe('bestvideo[height<=1080][ext=mp4]+bestaudio');
       const sortIndex = result.indexOf('-S');
-      expect(result[sortIndex + 1]).toBe('res,vcodec:avc,acodec:opus,acodec:mp4a');
+      expect(result.slice(sortIndex, sortIndex + 2)).toEqual(['-S', 'res,vcodec:avc']);
       expect(result).toContain('--merge-output-format');
     });
 
