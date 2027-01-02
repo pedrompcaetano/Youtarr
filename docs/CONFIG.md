@@ -149,7 +149,8 @@ Youtarr must be running at the scheduled time; missed occurrences are not replay
 - **Type**: `string`
 - **Default**: `"aac"`
 - **Options**: `"aac"`, `"opus"`
-- **Description**: Audio codec for the audio track muxed into downloaded videos. `"aac"` uses YouTube's AAC/M4A stream for maximum playback compatibility. `"opus"` prefers YouTube's Opus stream (better quality at a similar bitrate) and falls back to AAC when Opus is unavailable; the merged file stays in an MP4 container. The MP3 Download Type modes (`video_mp3`, `mp3_only`) still produce MP3 audio and are not affected by this setting.
+- **Description**: Audio codec for the audio track muxed into downloaded videos. `"aac"` uses YouTube's AAC/M4A stream for maximum playback compatibility. `"opus"` prefers YouTube's Opus stream (better quality at a similar bitrate) and falls back to AAC when Opus is unavailable; the merged file stays in an MP4 container. MP3 files are still MP3: in `mp3_only` mode this setting does not apply, and in `video_mp3` mode a separate MP3 is extracted while the kept video file uses this audio codec setting.
+- **Note**: Selecting Opus can give stereo audio on videos where YouTube offers 5.1 AAC.
 - **Compatibility**:
   - `aac`: Plays on virtually every device
   - `opus`: Better quality at a similar bitrate; requires a player that can decode Opus

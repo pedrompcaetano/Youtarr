@@ -154,7 +154,7 @@ describe('CoreSettingsSection', () => {
     const onConfigChange = jest.fn();
     renderCore({ config: { audioCodec: 'aac' }, onConfigChange });
     await userEvent.click(screen.getByRole('button', { name: 'Preferred audio codec' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Opus (best compression)' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Opus (similar size, needs player support)' }));
     expect(onConfigChange).toHaveBeenCalledWith({ audioCodec: 'opus' });
   });
   test('subtitle languages nest under the switch', () => {

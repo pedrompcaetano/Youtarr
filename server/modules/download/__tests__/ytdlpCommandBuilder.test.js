@@ -1042,6 +1042,21 @@ describe('YtdlpCommandBuilder', () => {
       expect(result[mergeIndex + 1]).toBe('mp4');
     });
 
+    it('should use opus for the kept video of a Video + MP3 download', () => {
+      mockConfig.audioCodec = 'opus';
+      const result = YtdlpCommandBuilder.getBaseCommandArgs('1080', false, null, null, 'video_mp3');
+      const formatIndex = result.indexOf('-f');
+      const formatString = result[formatIndex + 1];
+      expect(formatString).toContain('+bestaudio[acodec^=opus]');
+      expect(result).toContain('--extract-audio');
+      expect(result).toContain('--keep-video');
+      const audioFormatIndex = result.indexOf('--audio-format');
+      expect(result[audioFormatIndex + 1]).toBe('mp3');
+      const mergeIndex = result.indexOf('--merge-output-format');
+      expect(mergeIndex).toBeGreaterThanOrEqual(0);
+      expect(result[mergeIndex + 1]).toBe('mp4');
+    });
+
     it('should not force MP4 merge for AAC audio at 1080p', () => {
       mockConfig.audioCodec = 'aac';
       const result = YtdlpCommandBuilder.getBaseCommandArgs();

@@ -30,7 +30,7 @@ type BooleanConfigKey = { [K in keyof ConfigState]: ConfigState[K] extends boole
 const PHONE_QUERY = '(max-width: 767px)';
 const RESOLUTIONS = [['2160', '4K (2160p)'], ['1440', '1440p'], ['1080', '1080p'], ['720', '720p'], ['480', '480p'], ['360', '360p']];
 const CODECS = [['default', 'Default (no preference)'], ['h264', 'H.264/AVC (best compatibility)'], ['h265', 'H.265/HEVC (balanced)'], ['av1', 'AV1 (best compression)']];
-const AUDIO_CODECS = [['aac', 'AAC/M4A (best compatibility)'], ['opus', 'Opus (best compression)']];
+const AUDIO_CODECS = [['aac', 'AAC/M4A (best compatibility)'], ['opus', 'Opus (similar size, needs player support)']];
 const MEDIA_FILES: Array<{ key: 'writeVideoNfoFiles' | 'writeChannelPosters' | 'writeVideoFanart' | 'writeBackdropImages'; label: string; description: string }> = [
   { key: 'writeVideoNfoFiles', label: 'Video .nfo files', description: 'Metadata for Kodi, Jellyfin and Emby.' },
   { key: 'writeChannelPosters', label: 'Channel poster.jpg', description: 'Copies the channel thumbnail into each channel folder.' },
@@ -116,8 +116,8 @@ export const CoreSettingsSection: React.FC<CoreSettingsSectionProps> = ({
             </SettingNote>
           </SettingRow>
           <SettingRow controlId="audioCodec" label="Preferred audio codec" controlSize="select" stackControlOnPhone
-            description="Audio track muxed into downloaded videos. MP3 download types are unchanged."
-            tooltip="AAC plays on almost every device. Opus gives better quality at a lower bitrate and is remuxed into MP4."
+            description="Audio track muxed into downloaded videos. MP3 files stay MP3."
+            tooltip="AAC plays on almost every device. Opus gives better quality at a similar bitrate and is remuxed into MP4. With Video + MP3, the video uses this codec and a separate MP3 is extracted."
             control={(
               <Select id="audioCodec" size="small" inputProps={describedBy('audioCodec')}
                 value={config.audioCodec}
